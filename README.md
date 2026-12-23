@@ -9,7 +9,7 @@ When a node stops (a deploy, a restart) Oban gives its running jobs 15 seconds. 
 ```elixir
 def deps do
   [
-    {:oban_handover, github: "jamescarr/oban_handover", tag: "v0.1.0"}
+    {:oban_handover, github: "jamescarr/oban_handover", tag: "v0.1.1"}
   ]
 end
 ```
