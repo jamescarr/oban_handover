@@ -60,14 +60,18 @@ defmodule ObanHandover do
   end
 
   @doc false
-  def handle_event(@event, _measurements, %{orphaned: [_ | _] = ids} = meta, _config),
-    do: GenServer.cast(__MODULE__, {:hand_over, ids, meta.queue, meta.conf})
+  def handle_event(@event, _measurements, %{orphaned: [_ | _] = ids} = meta, _config) do
+    # Resolved here, while the queue that emits the event still keeps Oban's
+    # supervisor alive: this process is killed 10 ms later.
+    oban = Oban.whereis(meta.conf.name)
+    GenServer.cast(__MODULE__, {:hand_over, ids, meta.queue, meta.conf, oban})
+  end
 
   def handle_event(@event, _measurements, _metadata, _config), do: :ok
 
   @impl GenServer
-  def handle_cast({:hand_over, ids, queue, conf}, waiting),
-    do: {:noreply, Map.put(waiting, Process.monitor(Oban.whereis(conf.name)), {ids, queue, conf})}
+  def handle_cast({:hand_over, ids, queue, conf, oban}, waiting),
+    do: {:noreply, Map.put(waiting, Process.monitor(oban), {ids, queue, conf})}
 
   @impl GenServer
   def handle_info({:DOWN, ref, :process, _oban, _reason}, waiting) do
